@@ -259,8 +259,14 @@ std::string register_safetensors_ple(const std::string& path) {
         head.resize(n);
         if (std::fread(head.data(), 1, n, f) != n) head.clear();
     }
-    std::fseek(f, 0, SEEK_END);
-    const uint64_t size = (uint64_t) std::ftell(f);
+#ifdef _WIN32
+    _fseeki64(f, 0, SEEK_END);
+    const int64_t fsz = _ftelli64(f);
+#else
+    fseeko(f, 0, SEEK_END);
+    const int64_t fsz = ftello(f);
+#endif
+    const uint64_t size = fsz > 0 ? (uint64_t) fsz : 0;
     std::fclose(f);
     if (head.empty()) return path + ": not a safetensors file";
     // entries: "NAME":{"dtype":"BF16","shape":[R,W],"data_offsets":[B,E]}
